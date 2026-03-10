@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.board.api.mapper.CategoryMapper">
+
+    <resultMap id="categoryResultMap" type="Category">
+        <id property="categoryId" column="CATEGORY_ID"/>
+        <result property="categoryName" column="CATEGORY_NAME"/>
+        <result property="isUsable" column="IS_USABLE"/>
+    </resultMap>
+
+    <select id="selectAllCategories" resultMap="categoryResultMap">
+        SELECT CATEGORY_ID, CATEGORY_NAME, IS_USABLE
+        FROM t_category
+        WHERE IS_USABLE = 1
+        ORDER BY CATEGORY_ID
+    </select>
+
+</mapper>

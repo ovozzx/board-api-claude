@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.board.api.mapper.ReplyMapper">
+
+    <resultMap id="replyResultMap" type="Reply">
+        <id property="replyId" column="REPLY_ID"/>
+        <result property="boardId" column="BOARD_ID"/>
+        <result property="parentReplyId" column="PARENT_REPLY_ID"/>
+        <result property="createUser" column="CREATE_USER"/>
+        <result property="content" column="CONTENT"/>
+        <result property="createDate" column="CREATE_DATE"/>
+        <result property="modifyDate" column="MODIFY_DATE"/>
+        <result property="isUsable" column="IS_USABLE"/>
+        <result property="depth" column="DEPTH"/>
+    </resultMap>
+
+    <select id="selectRepliesByBoardId" parameterType="long" resultMap="replyResultMap">
+        SELECT REPLY_ID, BOARD_ID, PARENT_REPLY_ID, CREATE_USER,
+               CONTENT, CREATE_DATE, MODIFY_DATE, IS_USABLE, DEPTH
+        FROM t_reply
+        WHERE BOARD_ID = #{boardId}
+          AND IS_USABLE = 1
+        ORDER BY CREATE_DATE ASC
+    </select>
+
+    <select id="selectReplyById" parameterType="long" resultMap="replyResultMap">
+        SELECT REPLY_ID, BOARD_ID, PARENT_REPLY_ID, CREATE_USER,
+               CONTENT, CREATE_DATE, MODIFY_DATE, IS_USABLE, DEPTH
+        FROM t_reply
+        WHERE REPLY_ID = #{replyId}
+          AND IS_USABLE = 1
+    </select>
+
+    <insert id="insertReply" parameterType="Reply" useGeneratedKeys="true" keyProperty="replyId">
+        INSERT INTO t_reply (BOARD_ID, PARENT_REPLY_ID, CREATE_USER, CONTENT, DEPTH)
+        VALUES (#{boardId}, #{parentReplyId}, #{createUser}, #{content}, #{depth})
+    </insert>
+
+    <update id="softDeleteRepliesByBoardId" parameterType="long">
+        UPDATE t_reply
+        SET IS_USABLE = 0,
+            MODIFY_DATE = NOW()
+        WHERE BOARD_ID = #{boardId}
+          AND IS_USABLE = 1
+    </update>
+
+</mapper>

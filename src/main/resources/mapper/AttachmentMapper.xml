@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.board.api.mapper.AttachmentMapper">
+
+    <resultMap id="attachmentResultMap" type="Attachment">
+        <id property="attachmentId" column="ATTACHMENT_ID"/>
+        <result property="boardId" column="BOARD_ID"/>
+        <result property="originalName" column="ORIGINAL_NAME"/>
+        <result property="saveName" column="SAVE_NAME"/>
+        <result property="filePath" column="FILE_PATH"/>
+        <result property="fileExt" column="FILE_EXT"/>
+        <result property="fileSize" column="FILE_SIZE"/>
+        <result property="createDate" column="CREATE_DATE"/>
+        <result property="modifyDate" column="MODIFY_DATE"/>
+        <result property="isUsable" column="IS_USABLE"/>
+    </resultMap>
+
+    <select id="selectAttachmentsByBoardId" parameterType="long" resultMap="attachmentResultMap">
+        SELECT ATTACHMENT_ID, BOARD_ID, ORIGINAL_NAME, SAVE_NAME,
+               FILE_PATH, FILE_EXT, FILE_SIZE, CREATE_DATE, MODIFY_DATE, IS_USABLE
+        FROM t_attachment
+        WHERE BOARD_ID = #{boardId}
+          AND IS_USABLE = 1
+        ORDER BY CREATE_DATE
+    </select>
+
+    <select id="selectAttachmentById" parameterType="long" resultMap="attachmentResultMap">
+        SELECT ATTACHMENT_ID, BOARD_ID, ORIGINAL_NAME, SAVE_NAME,
+               FILE_PATH, FILE_EXT, FILE_SIZE, CREATE_DATE, MODIFY_DATE, IS_USABLE
+        FROM t_attachment
+        WHERE ATTACHMENT_ID = #{attachmentId}
+          AND IS_USABLE = 1
+    </select>
+
+    <insert id="insertAttachment" parameterType="Attachment" useGeneratedKeys="true" keyProperty="attachmentId">
+        INSERT INTO t_attachment (BOARD_ID, ORIGINAL_NAME, SAVE_NAME, FILE_PATH, FILE_EXT, FILE_SIZE)
+        VALUES (#{boardId}, #{originalName}, #{saveName}, #{filePath}, #{fileExt}, #{fileSize})
+    </insert>
+
+    <update id="softDeleteAttachment" parameterType="long">
+        UPDATE t_attachment
+        SET IS_USABLE = 0,
+            MODIFY_DATE = NOW()
+        WHERE ATTACHMENT_ID = #{attachmentId}
+    </update>
+
+    <update id="softDeleteAttachmentsByBoardId" parameterType="long">
+        UPDATE t_attachment
+        SET IS_USABLE = 0,
+            MODIFY_DATE = NOW()
+        WHERE BOARD_ID = #{boardId}
+          AND IS_USABLE = 1
+    </update>
+
+</mapper>

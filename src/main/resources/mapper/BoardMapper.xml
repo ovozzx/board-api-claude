@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.board.api.mapper.BoardMapper">
+
+    <resultMap id="boardResultMap" type="Board">
+        <id property="boardId" column="BOARD_ID"/>
+        <result property="categoryId" column="CATEGORY_ID"/>
+        <result property="categoryName" column="CATEGORY_NAME"/>
+        <result property="title" column="TITLE"/>
+        <result property="content" column="CONTENT"/>
+        <result property="createUser" column="CREATE_USER"/>
+        <result property="userPassword" column="USER_PASSWORD"/>
+        <result property="viewCount" column="VIEW_COUNT"/>
+        <result property="createDate" column="CREATE_DATE"/>
+        <result property="modifyDate" column="MODIFY_DATE"/>
+        <result property="isUsable" column="IS_USABLE"/>
+        <result property="hasAttachment" column="HAS_ATTACHMENT"/>
+    </resultMap>
+
+    <sql id="searchCondition">
+        WHERE b.IS_USABLE = 1
+        <if test="categoryId != null">
+            AND b.CATEGORY_ID = #{categoryId}
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND b.CREATE_DATE &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND b.CREATE_DATE &lt;= CONCAT(#{endDate}, ' 23:59:59')
+        </if>
+        <if test="keyword != null and keyword != ''">
+            <choose>
+                <when test="keywordType == 'title'">
+                    AND b.TITLE LIKE CONCAT('%', #{keyword}, '%')
+                </when>
+                <when test="keywordType == 'content'">
+                    AND b.CONTENT LIKE CONCAT('%', #{keyword}, '%')
+                </when>
+                <when test="keywordType == 'createUser'">
+                    AND b.CREATE_USER LIKE CONCAT('%', #{keyword}, '%')
+                </when>
+                <otherwise>
+                    AND (b.TITLE LIKE CONCAT('%', #{keyword}, '%')
+                         OR b.CONTENT LIKE CONCAT('%', #{keyword}, '%')
+                         OR b.CREATE_USER LIKE CONCAT('%', #{keyword}, '%'))
+                </otherwise>
+            </choose>
+        </if>
+    </sql>
+
+    <select id="selectBoardList" parameterType="com.board.api.dto.request.BoardSearchRequest" resultMap="boardResultMap">
+        SELECT
+            b.BOARD_ID,
+            b.CATEGORY_ID,
+            c.CATEGORY_NAME,
+            b.TITLE,
+            b.CREATE_USER,
+            b.VIEW_COUNT,
+            b.CREATE_DATE,
+            b.MODIFY_DATE,
+            CASE WHEN att.ATT_COUNT > 0 THEN TRUE ELSE FALSE END AS HAS_ATTACHMENT
+        FROM t_board b
+        INNER JOIN t_category c ON b.CATEGORY_ID = c.CATEGORY_ID
+        LEFT JOIN (
+            SELECT BOARD_ID, COUNT(*) AS ATT_COUNT
+            FROM t_attachment
+            WHERE IS_USABLE = 1
+            GROUP BY BOARD_ID
+        ) att ON b.BOARD_ID = att.BOARD_ID
+        <include refid="searchCondition"/>
+        ORDER BY b.CREATE_DATE DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="selectBoardCount" parameterType="com.board.api.dto.request.BoardSearchRequest" resultType="int">
+        SELECT COUNT(*)
+        FROM t_board b
+        <include refid="searchCondition"/>
+    </select>
+
+    <select id="selectBoardById" parameterType="long" resultMap="boardResultMap">
+        SELECT
+            b.BOARD_ID,
+            b.CATEGORY_ID,
+            c.CATEGORY_NAME,
+            b.TITLE,
+            b.CONTENT,
+            b.CREATE_USER,
+            b.USER_PASSWORD,
+            b.VIEW_COUNT,
+            b.CREATE_DATE,
+            b.MODIFY_DATE,
+            b.IS_USABLE
+        FROM t_board b
+        INNER JOIN t_category c ON b.CATEGORY_ID = c.CATEGORY_ID
+        WHERE b.BOARD_ID = #{boardId}
+          AND b.IS_USABLE = 1
+    </select>
+
+    <insert id="insertBoard" parameterType="Board" useGeneratedKeys="true" keyProperty="boardId">
+        INSERT INTO t_board (CATEGORY_ID, TITLE, CONTENT, CREATE_USER, USER_PASSWORD)
+        VALUES (#{categoryId}, #{title}, #{content}, #{createUser}, #{userPassword})
+    </insert>
+
+    <update id="updateBoard" parameterType="Board">
+        UPDATE t_board
+        SET TITLE = #{title},
+            CONTENT = #{content},
+            CREATE_USER = #{createUser},
+            MODIFY_DATE = NOW()
+        WHERE BOARD_ID = #{boardId}
+          AND IS_USABLE = 1
+    </update>
+
+    <update id="softDeleteBoard" parameterType="long">
+        UPDATE t_board
+        SET IS_USABLE = 0,
+            MODIFY_DATE = NOW()
+        WHERE BOARD_ID = #{boardId}
+    </update>
+
+    <update id="incrementViewCount" parameterType="long">
+        UPDATE t_board
+        SET VIEW_COUNT = VIEW_COUNT + 1
+        WHERE BOARD_ID = #{boardId}
+          AND IS_USABLE = 1
+    </update>
+
+    <select id="selectPasswordByBoardId" parameterType="long" resultType="string">
+        SELECT USER_PASSWORD
+        FROM t_board
+        WHERE BOARD_ID = #{boardId}
+          AND IS_USABLE = 1
+    </select>
+
+</mapper>
